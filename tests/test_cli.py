@@ -101,3 +101,42 @@ def test_resize_unknown_extension(tmp_path, image, capsys):
 def test_help_exits_zero(capsys):
     assert main(["resize", "--help"]) == 0
     assert "--dw" in capsys.readouterr().out
+
+
+def object_scene(tmp_path):
+    """Flat background, a textured object and a protected block; returns (image, mask, protect)."""
+    rng = np.random.default_rng(1)
+    img = np.full((H, W, 3), 128, dtype=np.uint8)
+    img[3:9, 6:9] = rng.integers(0, 256, size=(6, 3, 3), dtype=np.uint8)
+    img[2:10, 12:14] = 255
+    image = write(tmp_path / "scene.png", img)
+    mask = mask_file(tmp_path, "remove.png", (slice(3, 9), slice(6, 9)))
+    protect = mask_file(tmp_path, "protect.png", (slice(2, 10), slice(12, 14)))
+    return image, mask, protect
+
+
+@pytest.mark.parametrize(("opts", "size"), [([], (H, W)), (["--no-restore"], (H, W - 3))])
+def test_remove_output_size(tmp_path, opts, size):
+    image, mask, protect = object_scene(tmp_path)
+    out = tmp_path / "out.png"
+    assert main(["remove", image, mask, str(out), "--protect", protect, *opts]) == 0
+    assert read(out).shape == (*size, 3)
+
+
+def test_remove_mask_size_mismatch(tmp_path, image, capsys):
+    mask = mask_file(tmp_path, "m.png", (slice(0, 2), slice(0, 2)), shape=(H + 1, W))
+    out = tmp_path / "o.png"
+    assert main(["remove", image, mask, str(out)]) != 0
+    err = capsys.readouterr().err
+    assert "mask" in err and "Traceback" not in err
+    assert not out.exists()
+
+
+def test_remove_missing_mask(tmp_path, image):
+    assert main(["remove", image, str(tmp_path / "none.png"), str(tmp_path / "o.png")]) != 0
+
+
+def test_remove_empty_mask(tmp_path, image, capsys):
+    mask = mask_file(tmp_path, "m.png", (slice(0, 0), slice(0, 0)))
+    assert main(["remove", image, mask, str(tmp_path / "o.png")]) != 0
+    assert "no pixel" in capsys.readouterr().err
