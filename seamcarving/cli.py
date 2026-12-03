@@ -14,6 +14,7 @@ non-zero exit code instead of a traceback.
 
 import argparse
 import sys
+import warnings
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -21,6 +22,7 @@ import cv2
 import numpy as np
 
 from seamcarving import energy
+from seamcarving.object_removal import UnreachablePixelsWarning, remove_object
 from seamcarving.resize import resize
 
 MASK_THRESHOLD = 127
@@ -109,6 +111,24 @@ def _cmd_resize(args: argparse.Namespace) -> None:
     print(f"{w}x{h} -> {out.shape[1]}x{out.shape[0]}: {args.output}")
 
 
+def _cmd_remove(args: argparse.Namespace) -> None:
+    """Remove the object under MASK, then (unless --no-restore) insert seams back to the size."""
+    img = read_image(args.input)
+    shape = img.shape[:2]
+    remove = read_mask(args.mask, shape)
+    protect = None if args.protect is None else read_mask(args.protect, shape)
+    if not remove.any():
+        raise CliError(f"mask {args.mask} marks no pixel (white = remove)")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", UnreachablePixelsWarning)
+        res = remove_object(img, remove, protect, restore_size=not args.no_restore)
+    write_image(args.output, res.image)
+    for w in caught:
+        print(f"warning: {w.message}", file=sys.stderr)
+    out_h, out_w = res.image.shape[:2]
+    print(f"removed {res.n_seams} {res.direction} seams, {out_w}x{out_h}: {args.output}")
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """Return the argument parser with one sub-command per action."""
     parser = argparse.ArgumentParser(
@@ -141,6 +161,24 @@ def _build_parser() -> argparse.ArgumentParser:
         help="mask image, white = keep (used when shrinking only)",
     )
     p.set_defaults(func=_cmd_resize)
+
+    p = sub.add_parser(
+        "remove",
+        help="remove a masked object",
+        description="Remove the object marked white in MASK by carving seams through it "
+        "(in the direction needing fewer seams), then insert as many seams to restore the "
+        "original size.",
+    )
+    p.add_argument("input", metavar="INPUT", help="input image")
+    p.add_argument("mask", metavar="MASK", help="mask image, white = remove; same size as INPUT")
+    p.add_argument("output", metavar="OUTPUT", help="output image (format from extension)")
+    p.add_argument("--protect", metavar="MASK", help="mask image, white = keep")
+    p.add_argument(
+        "--no-restore",
+        action="store_true",
+        help="keep the smaller image instead of restoring the original size",
+    )
+    p.set_defaults(func=_cmd_remove)
 
     return parser
 
