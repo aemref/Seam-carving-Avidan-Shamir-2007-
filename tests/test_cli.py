@@ -154,3 +154,26 @@ def test_energy_writes_grey_map(tmp_path, image, method):
 
 def test_energy_unknown_method(tmp_path, image):
     assert main(["energy", image, str(tmp_path / "e.png"), "--method", "magic"]) != 0
+
+
+@pytest.mark.parametrize("dw", ["-3", "3"])
+def test_seams_draws_k_red_pixels_per_row(tmp_path, dw):
+    # A grey ramp has no pure red pixel, so the red ones are exactly the drawn seams.
+    img = np.repeat(np.linspace(0, 200, W, dtype=np.uint8)[None, :, None], H, axis=0)
+    image = write(tmp_path / "ramp.png", np.repeat(img, 3, axis=2))
+    out = tmp_path / "seams.png"
+    assert main(["seams", image, str(out), "--dw", dw]) == 0
+    drawn = read(out)
+    assert drawn.shape == (H, W, 3)
+    red = np.all(drawn == (0, 0, 255), axis=2)
+    np.testing.assert_array_equal(red.sum(axis=1), np.full(H, 3))
+
+
+@pytest.mark.parametrize("dw", ["0", str(W), str(-W)])
+def test_seams_bad_count(tmp_path, image, dw, capsys):
+    assert main(["seams", image, str(tmp_path / "s.png"), "--dw", dw]) != 0
+    assert "--dw" in capsys.readouterr().err
+
+
+def test_seams_requires_dw(tmp_path, image):
+    assert main(["seams", image, str(tmp_path / "s.png")]) != 0
