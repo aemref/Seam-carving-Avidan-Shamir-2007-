@@ -7,8 +7,7 @@ A from-scratch NumPy implementation of *Seam Carving for Content-Aware Image Res
 shrinking, enlarging and mask-based object removal.
 Final project for INF605 Fundamentals of Image Processing (Turkish-German University, Fall 2026).
 
-<!-- TODO(Wave 3): optional hero image under this line, e.g. results/figures/demo_shrink.gif
-     (written by tools/make_demo_gif.py, Berkay). Add it only if the file is in the repository. -->
+![Seams removed one after another, then the narrowed image](results/figures/demo_shrink.gif)
 
 ## Setup
 
@@ -72,10 +71,6 @@ section 2.5 (Turkish).
 
 ## Quick start: command line
 
-<!-- TODO(Wave 3): run every command below on main with a real photo and mask; fix the
-     syntax here if the merged seamcarving/cli.py (Mirza) differs. Then add one line per
-     command describing the output file. Not verified when the draft was written (cli.py was a stub). -->
-
 ```
 python -m seamcarving resize photo.jpg out.png --width 600                 # or --dw -200; --height / --dh
 python -m seamcarving resize photo.jpg out.png --dw -200 --protect photo_protect.png
@@ -84,8 +79,17 @@ python -m seamcarving energy photo.jpg energy.png --method sobel
 python -m seamcarving seams  photo.jpg seams.png --dw 100
 ```
 
-`--dw` and `--dh` are signed: negative shrinks, positive enlarges. `python -m seamcarving --help`
-lists all options.
+- `resize` writes the resized image; an axis that is not given keeps its size. `--dw` and `--dh`
+  are signed: negative shrinks, positive enlarges. `--protect` is used when shrinking only.
+- `remove` writes the image without the object marked white in the mask, at the original size
+  (`--no-restore` keeps it smaller) and prints how many seams it removed.
+- `energy` writes the energy map as a grey image (min-max stretched).
+- `seams` writes the original with the |N| vertical seams that shrinking by |N| removes drawn in
+  red; the sign of `--dw` is ignored here.
+
+Errors (missing file, mask of the wrong size, conflicting options) print one line and exit with
+a non-zero code. `python -m seamcarving <command> --help` lists all options. For a live demo, see
+[`slides/demo.md`](slides/demo.md).
 
 ## Results
 
@@ -128,7 +132,7 @@ behind the person is squeezed instead.
 ![Original, seam carving, scaling and seam carving with protection mask at −30 %](results/figures/d7_limits_insan_01_emre.png)
 
 The full discussion of every experiment (D1–D8) is in the report:
-<!-- TODO(Wave 3): link report/report.md (Ahsen) once it is merged. -->
+[`report/report.md`](report/report.md).
 
 ## Reproducing the results
 
@@ -164,7 +168,8 @@ The full run takes about 8 minutes on an Apple M4 laptop (D4 and D1 are the slow
 
 ## Dataset
 
-<!-- TODO(Wave 3): link data/README.md (Furkan) once it is merged. -->
+Details, naming rules and how to add a photo: [`data/README.md`](data/README.md).
+`python tools/check_dataset.py` checks names, sizes, EXIF, metadata, counts and masks.
 
 Photos taken by the team, no images from the internet and no generated images: 20 photos, four
 per person, in five categories.
@@ -242,7 +247,8 @@ CI runs both on every push to `main` and on every pull request (Python 3.12).
 
 Project documents (Turkish): [`PROJE_HARITASI.md`](PROJE_HARITASI.md) (project map) and
 [`gorevler/`](gorevler/) (one task file per person, with the interface contract in section 2.5).
-<!-- TODO(Wave 3): link report/report.md and slides/slides.md once merged. -->
+Report: [`report/report.md`](report/report.md). Slides (Marp): [`slides/slides.md`](slides/slides.md),
+live demo script: [`slides/demo.md`](slides/demo.md).
 
 ## References
 
