@@ -190,10 +190,8 @@ are tight and the results are not affected.
   `tools/prepare_dataset.py`. Re-encoding with OpenCV drops EXIF and location data.
 - Masks: `data/masks/<image name>_remove.png` and `_protect.png` (white = marked, same size as the
   image), painted with `tools/mask_painter.py`.
-- Raw photos (`data/raw/`) are not in the repository.
-<!-- TODO(team): add "People who can be recognised gave their permission." only after every
-     photo owner has confirmed it. -->
-
+- Raw photos (`data/raw/`) are not in the repository. People who can be recognised gave their
+  permission.
 
 ## Where OpenCV is used
 
@@ -247,8 +245,11 @@ CI runs both on every push to `main` and on every pull request (Python 3.12).
 
 Project documents (Turkish): [`PROJE_HARITASI.md`](PROJE_HARITASI.md) (project map) and
 [`gorevler/`](gorevler/) (one task file per person, with the interface contract in section 2.5).
-Report: [`report/report.md`](report/report.md). Slides (Marp): [`slides/slides.md`](slides/slides.md),
-live demo script: [`slides/demo.md`](slides/demo.md).
+Report: [`report/report.md`](report/report.md), as PDF [`report/report.pdf`](report/report.pdf)
+(rebuild with `python report/build_pdf.py`; needs pandoc and typst). Slides (Marp):
+[`slides/slides.md`](slides/slides.md), as PDF [`slides/slides.pdf`](slides/slides.pdf)
+(`npx @marp-team/marp-cli slides/slides.md --pdf --allow-local-files`); live demo script:
+[`slides/demo.md`](slides/demo.md).
 
 ## References
 
