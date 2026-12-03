@@ -80,21 +80,21 @@ Both $\arg\min$ steps break ties towards the leftmost column.
 
 **Why a greedy choice fails.** A greedy rule starts at the cheapest pixel of row 0 and, in each later row, steps to the cheapest 8-adjacent pixel in the next row. On the map below it picks columns $(0, 0, 1)$ with cost 13; run upwards from the bottom row, it picks $(2, 3, 2)$ with cost 8. Dynamic programming finds $(1, 2, 2)$ with cost 7. Enumerating all 26 valid seams shows that 7 is the unique minimum, and no choice made by either greedy rule or by dynamic programming involves a tie. Greedy commits to a cheap start without looking ahead; dynamic programming keeps the best partial seam for every column until the last row.
 
+**Table 1.** Energy $e$ of the counterexample. Italic: top-down greedy seam, $1+4+8=13$. Bold: optimal seam, $4+2+1=7$.
+
 |         | $c=0$ | $c=1$ | $c=2$ | $c=3$ |
 |---------|-------|-------|-------|-------|
 | $r=0$   | *1*   | **4** | 6     | 8     |
 | $r=1$   | *4*   | 9     | **2** | 1     |
 | $r=2$   | 9     | *8*   | **1** | 6     |
 
-Table: Energy $e$ of the counterexample. Italic: top-down greedy seam, $1+4+8=13$. Bold: optimal seam, $4+2+1=7$.
+**Table 2.** Cumulative cost $M$ of the same map.
 
 |         | $c=0$ | $c=1$ | $c=2$ | $c=3$ |
 |---------|-------|-------|-------|-------|
 | $r=0$   | 1     | 4     | 6     | 8     |
 | $r=1$   | 5     | 10    | 6     | 7     |
 | $r=2$   | 14    | 13    | 7     | 12    |
-
-Table: Cumulative cost $M$ of the same map.
 
 ### 2.3 Shrinking
 
@@ -136,13 +136,13 @@ pixels of neighbouring rows are not connected, so image structure breaks.
 
 ### 2.4 Enlarging by seam insertion
 
-Avidan and Shamir enlarge an image by reversing seam removal: instead of deleting low-energy seams, new pixels are inserted along them (§4.3). The obvious way to add one column is to find the optimal vertical seam and duplicate it. Repeating this step does not work: the duplicated pixels are averages of their neighbours, so they form a smooth, low-energy region and the next search picks the same seam (or its neighbour) again. The paper shows that this "repeat the best seam" approach stretches a single strip of the image (Fig. 8b). We implement this naive version only in the D4 script, to reproduce that failure.
+Avidan and Shamir enlarge an image by reversing seam removal: instead of deleting low-energy seams, new pixels are inserted along them [1, §4.3]. The obvious way to add one column is to find the optimal vertical seam and duplicate it. Repeating this step does not work: the duplicated pixels are averages of their neighbours, so they form a smooth, low-energy region and the next search picks the same seam (or its neighbour) again. The paper shows that this "repeat the best seam" approach stretches a single strip of the image (Fig. 8b). We implement this naive version only in the D4 script, to reproduce that failure.
 
 The method of the paper finds the first k seams that would be removed when shrinking the image by k columns and duplicates all of them at once. This can be read as going back in time: the inserted pixels are those a larger image would have lost during seam removal. Our implementation reuses shrinking: `carve.shrink_width(img, k)` returns a `ShrinkResult` whose `removed` field is a boolean (H, W) map in original coordinates with exactly k `True` values per row, i.e. the k seams already mapped back through the index map. `insert_vertical_seams(img, removed)` then builds the (H, W + k) output with `np.repeat`, writing every chosen pixel twice, and replaces each copy by the mean of the chosen pixel and its right neighbour (the left neighbour in the last column). Original pixels keep their values and order; `inserted_mask` gives the positions of the new pixels, so removing them restores the input exactly. The paper describes the new pixels as averages with the left and right neighbours; we use the one-sided mean fixed in our interface, which never modifies an original pixel.
 
-Inserting many seams in one pass approaches plain scaling, since duplicating every seam is equivalent to scaling. To stay content-aware for large enlargements (above 50%), the paper splits the process into several steps (§4.3). `enlarge_width` inserts at most `floor(max_step × current width)` seams per step (default `max_step = 0.5`), never more than the current width minus one, and recomputes the seams on the enlarged image before the next step.
+Inserting many seams in one pass approaches plain scaling, since duplicating every seam is equivalent to scaling. To stay content-aware for large enlargements (above 50%), the paper splits the process into several steps [1, §4.3]. `enlarge_width` inserts at most `floor(max_step × current width)` seams per step (default `max_step = 0.5`), never more than the current width minus one, and recomputes the seams on the enlarged image before the next step.
 
-Content amplification (§4.4) keeps the image size but enlarges its content: the image is first scaled up by a factor (`cv2.resize`, bicubic), then seam carving removes columns and rows until the original size is reached (`amplify_content`).
+Content amplification [1, §4.4] keeps the image size but enlarges its content: the image is first scaled up by a factor (`cv2.resize`, bicubic), then seam carving removes columns and rows until the original size is reached (`amplify_content`).
 
 ### 2.5 Object Removal with Masks
 
@@ -170,9 +170,9 @@ makes it more expensive than any seam that avoids protection. The code uses $R =
 
 ## 3. Connection to the course
 
-The project is tied to the week 5 topic *sharpening spatial filters*, through the image gradient. The paper's energy function, e1 = |∂I/∂x| + |∂I/∂y| [1, Eq. 1], is exactly the approximation of the gradient magnitude M(x, y) ≈ |g_x| + |g_y| given in the lecture (week 5, slide 56). The rest of the pipeline also relies on material from weeks 2, 3 and 6. Table 1 lists each topic and where it is used in our code and experiments.
+The project is tied to the week 5 topic *sharpening spatial filters*, through the image gradient. The paper's energy function, e1 = |∂I/∂x| + |∂I/∂y| [1, Eq. 1], is exactly the approximation of the gradient magnitude M(x, y) ≈ |g_x| + |g_y| given in the lecture (week 5, slide 56). The rest of the pipeline also relies on material from weeks 2, 3 and 6. Table 3 lists each topic and where it is used in our code and experiments.
 
-**Table 1.** Course topics and where they are used in the project (slide numbers refer to the INF605 lecture notes [2]).
+**Table 3.** Course topics and where they are used in the project (slide numbers refer to the INF605 lecture notes [2]).
 
 | Course topic | Week, slides | Where it is used in the project |
 |---|---|---|
@@ -216,7 +216,7 @@ Three of these links are central to our part of the work.
 
 ### 4.2 Runtime (D6)
 
-We timed our implementation on one data set photo (`insan_01_emre.jpg`, 600 rows by 800 columns; sizes below are height $\times$ width), resized with `cv2.resize` to a long side of 300, 600, 800 and 1200 pixels, on an Apple M4 with Python 3.14.7 and NumPy 2.5.5. All times are medians; the energy is Sobel on the grey image.
+We timed our implementation on one dataset photo (`insan_01_emre.jpg`, 600 rows by 800 columns; sizes below are height $\times$ width), resized with `cv2.resize` to a long side of 300, 600, 800 and 1200 pixels, on an Apple M4 with Python 3.14.7 and NumPy 2.5.5. All times are medians; the energy is Sobel on the grey image.
 
 One seam takes 3.1 ms at $225 \times 300$, 11.7 ms at $450 \times 600$, 20.9 ms at $600 \times 800$ and 46.6 ms at $900 \times 1200$. At the 800-pixel working size the DP takes 40 % of this, seam removal 39 % and the energy 21 %. A least-squares line through the four sizes has a slope of 43.0 ns per pixel and $R^2 = 1.000$ after rounding, in line with the paper's statement that seam carving is linear in the number of pixels (Section 5).
 
@@ -226,7 +226,7 @@ The same DP written as two nested Python loops takes 23.8 ms at $225 \times 300$
 
 The paper reports about 2.2 s for retargeting a $400 \times 500$ image to $100 \times 100$. Our code needs 2.76 s for 400 rows by 500 columns and 2.53 s for 500 by 400; the paper does not say which side is the height. The times are not directly comparable: the implementations differ and the paper does not state its hardware.
 
-![Runtime of our implementation (D6). (a) Time per seam by step against H x W, with a linear fit. (b) Total time to reduce the width by 25 %, against the pixels processed, with a linear fit. (c) DP alone: nested Python loops against the vectorised cumulative map.](../results/figures/d6_runtime.png)
+![Figure 1. Runtime of our implementation (D6). (a) Time per seam by step against $H \times W$, with a linear fit. (b) Total time to reduce the width by 25 %, against the pixels processed, with a linear fit. (c) DP alone: nested Python loops against the vectorised cumulative map.](../results/figures/d6_runtime.png)
 
 ## 5. Dataset
 
@@ -234,7 +234,9 @@ All 20 images are photographs taken by the five team members. No image was downl
 
 ### 5.1 Categories
 
-The categories cover both cases where seam carving should work well and cases where the paper reports failures (§6).
+The categories cover both cases where seam carving should work well and cases where the paper reports failures [1, §6].
+
+**Table 4.** Image categories.
 
 | Category (file prefix) | Content | Why it is in the dataset | Used in |
 |---|---|---|---|
@@ -248,6 +250,8 @@ D6 (run time) uses one photo of any category.
 
 ### 5.2 Counts
 
+**Table 5.** Number of photos per person and category.
+
 | Person | manzara | nesne | insan | mimari | yogun | Total |
 |---|---|---|---|---|---|---|
 | Emre | 1 | 1 | 1 | – | 1 | 4 |
@@ -257,7 +261,7 @@ D6 (run time) uses one photo of any category.
 | Berkay | 1 | 1 | 1 | 1 | – | 4 |
 | **Total** | 5 | 5 | 4 | 4 | 2 | 20 |
 
-![All 20 photos with their file names](../results/figures/dataset_overview.png)
+![Figure 2. All 20 photos with their file names](../results/figures/dataset_overview.png)
 
 Fifteen photos are 800×600 landscape frames; four are portrait (600×800 three times, 450×800 once) and one is 800×557.
 
@@ -283,19 +287,19 @@ We reduced the width of three photos (`manzara`, `mimari`, `insan`) by 25 % with
 
 Sobel and Scharr keep the most energy on all three photos (+15.8 % to +17.7 % over the image mean), forward difference and Roberts follow (+11.2 % to +15.0 %), and the Laplacian keeps the least (+5.8 % to +10.7 %). The per-channel sum and the L2 norm change Sobel's result by at most 0.3 percentage points; the pre-blur lowers it to +10.4 % to +13.7 %. This measure is computed with Sobel energy, so it favours Sobel and Scharr by construction; the gap to the Laplacian is large enough not to depend on that.
 
-Visually the five results are close (Figure 1), including their failures. Every operator bends the straight right edge of the library façade in `mimari`. In `insan` every operator makes the person narrower: her plain white shirt has less energy than the textured stone wall, so seams cut through her arms and body. Energy alone cannot tell that a person matters; this is what the protection mask is for (Sections 2.5 and 7). One Sobel energy map of an 800 × 600 photo took 24–43 ms on our laptop, the per-channel sum 65–84 ms and the pre-blur 77–119 ms.
+Visually the five results are close (Figure 3), including their failures. Every operator bends the straight right edge of the library facade in `mimari`. In `insan` every operator makes the person narrower: her plain white shirt has less energy than the textured stone wall, so seams cut through her arms and body. Energy alone cannot tell that a person matters; this is what the protection mask is for (Sections 2.5 and 7). One Sobel energy map of an 800 × 600 photo took 24–43 ms on our laptop, the per-channel sum 65–84 ms and the pre-blur 77–119 ms.
 
 We keep **Sobel, grey, L1, no blur** as the default: it is tied for the best score with Scharr, it is the operator from the lecture, and the variants cost two to four times more time without a better result.
 
-![Width −25 % on `mimari_01_ahsen` with each operator](../results/figures/d1_carved_mimari_01_ahsen.png)
+![Figure 3. Width −25 % on `mimari_01_ahsen` with each operator](../results/figures/d1_carved_mimari_01_ahsen.png)
 
 #### D8: noise and pre-filters
 
 We added Gaussian noise (σ = 15) and salt-and-pepper noise (5 % of the pixels) to `manzara_01_ahsen`, removed 160 seams (−20 %) from the noisy image and compared the removed pixels with those of the clean image (intersection over union, `results/tables/d8_noise.csv`). The pre-filters are applied only to the energy; the carved image stays noisy.
 
-Noise changes the seams a lot: the overlap with the clean seams drops to 0.25 (Gaussian) and 0.23 (salt-and-pepper). With salt-and-pepper noise every noise pixel becomes a high-energy dot, and the seams spread evenly over the sky instead of using the smooth regions (Figure 2). A 3 × 3 median filter removes the dots almost completely and doubles the overlap to 0.50; Gaussian pre-blur does not help here (0.20). For Gaussian noise the order is reversed but the effect is small: pre-blur gives 0.29 and the median filter 0.26. This matches the lecture: the median filter suits impulse noise and averaging suits Gaussian noise. Even the best case stays far from 1, because in a flat sky many different seams are almost equally cheap and the noise decides between them.
+Noise changes the seams a lot: the overlap with the clean seams drops to 0.25 (Gaussian) and 0.23 (salt-and-pepper). With salt-and-pepper noise every noise pixel becomes a high-energy dot, and the seams spread evenly over the sky instead of using the smooth regions (Figure 4). A 3 × 3 median filter removes the dots almost completely and doubles the overlap to 0.50; Gaussian pre-blur does not help here (0.20). For Gaussian noise the order is reversed but the effect is small: pre-blur gives 0.29 and the median filter 0.26. This matches the lecture: the median filter suits impulse noise and averaging suits Gaussian noise. Even the best case stays far from 1, because in a flat sky many different seams are almost equally cheap and the noise decides between them.
 
-![Salt-and-pepper noise: energy maps (top) and removed seams (bottom) for clean, noisy, noisy + Gaussian pre-blur and noisy + median](../results/figures/d8_noise_saltpepper.png)
+![Figure 4. Salt-and-pepper noise: energy maps (top) and removed seams (bottom) for clean, noisy, noisy + Gaussian pre-blur and noisy + median](../results/figures/d8_noise_saltpepper.png)
 
 ### 6.2 Results: Shrinking
 
@@ -311,11 +315,11 @@ Architecture lies in between. Up to −25 % the buildings stay recognisable, but
 
 On an Intel Core Ultra 7 256V laptop the median time per seam was 86–111 ms, depending on the reduction, so −50 % took 25–46 s per photo. This is four to five times the D6 time, which was measured on a different machine.
 
-![Width −50 % on a landscape: original, seam carving, scaling, centre crop, best crop (D2)](../results/figures/d2_shrink_manzara_01_mirza_50.png)
+![Figure 5. Width −50 % on a landscape: original, seam carving, scaling, centre crop, best crop (D2)](../results/figures/d2_shrink_manzara_01_mirza_50.png)
 
-![Width −50 % on a portrait: the face is distorted by seam carving (D2)](../results/figures/d2_shrink_insan_01_emre_50.png)
+![Figure 6. Width −50 % on a portrait: the face is distorted by seam carving (D2)](../results/figures/d2_shrink_insan_01_emre_50.png)
 
-![The 200 seams removed at −25 %, drawn on the original: many cross the low-energy face (D2)](../results/figures/d2_seams_insan_01_emre.png)
+![Figure 7. The 200 seams removed at −25 %, drawn on the original: many cross the low-energy face (D2)](../results/figures/d2_seams_insan_01_emre.png)
 
 #### D3: Energy preservation
 
@@ -325,25 +329,27 @@ On both photos and at every step the order matches paper Fig. 3: per-row pixel r
 
 The measure counts kept energy, not visual quality. The faces in D2 show that seam carving can keep much energy and still distort a shape.
 
-![Mean original energy of the kept pixels against the removed width, four strategies (D3)](../results/figures/d3_energy_preservation_mimari_01_ahsen.png)
+![Figure 8. Mean original energy of the kept pixels against the removed width, four strategies (D3)](../results/figures/d3_energy_preservation_mimari_01_ahsen.png)
 
-![Width −30 %: best crop, column removal, seam carving and per-row pixel removal (D3, cf. paper Fig. 2)](../results/figures/d3_strategies_mimari_01_ahsen.png)
+![Figure 9. Width −30 %: best crop, column removal, seam carving and per-row pixel removal (D3, cf. paper Fig. 2)](../results/figures/d3_strategies_mimari_01_ahsen.png)
 
 ### 6.3 Enlarging (D4)
 
 **Question.** Why does enlarging need the k-seam method, and how does it compare to scaling? The experiment reproduces Fig. 8 of the paper on `manzara_01_furkan` and `mimari_01_furkan` (both 800×600). Each photo is widened by 50% with the naive method (find the best seam, duplicate it, repeat), with `enlarge_width` (k-seam, one step) and with bicubic scaling.
 
-![Original, naive repeated best seam +50%, k-seam +50%, scaling +50%](../results/figures/d4_enlarge_manzara_01_furkan.png)
+![Figure 10. Original, naive repeated best seam +50%, k-seam +50%, scaling +50%](../results/figures/d4_enlarge_manzara_01_furkan.png)
 
 **Naive vs. k-seam.** The naive method fails exactly as the paper predicts: it inserts the same low-energy path again and again, so all 400 new columns form one wide band of smeared pixels across the buildings and the water. The k-seam result has no such band; the 400 seams are spread over the whole frame. The wooden poles are widened too, the left group somewhat less than by scaling (89 → 111 px with k-seam, 133 px with scaling, measured on one row).
 
-![Chosen seams (red), inserted pixels of the k-seam and naive runs (green)](../results/figures/d4_seams_manzara_01_furkan.png)
+![Figure 11. Chosen seams (red), inserted pixels of the k-seam and naive runs (green)](../results/figures/d4_seams_manzara_01_furkan.png)
 
 **Where it fails.** On `mimari_01_furkan` the k-seam result bends the monument's straight diagonal edge into a curve, because many seams cross the monument; scaling keeps the line straight. Widening by 75% in one step (`max_step = 1.0`) and in two steps (`max_step = 0.5`) gave visually similar results on both photos; in both cases the diagonal edge was bent. `amplify_content` (scale 1.3) enlarged the monument, but cut its top wedge and left the diagonal edge jagged (`d4_amplify_mimari_01_furkan.png`).
 
-![+75%: one step, two steps, scaling](../results/figures/d4_staged_mimari_01_furkan.png)
+![Figure 12. +75%: one step, two steps, scaling](../results/figures/d4_staged_mimari_01_furkan.png)
 
 **Run time** (`results/tables/d4_enlarge.csv`; cloud VM, Intel Xeon 2.1 GHz, NumPy 2.5.3):
+
+**Table 6.** Run times of the D4 enlarging methods.
 
 | Method | manzara (s) | mimari (s) |
 |---|---|---|
@@ -358,6 +364,8 @@ The measure counts kept energy, not visual quality. The faces in D2 show that se
 
 We removed the painted object from all five `nesne` scenes, one per team member, with the default Sobel energy (`python -m experiments.d5_object_removal`). Only `nesne_01_berkay` has a protection mask, painted on the fountain next to the obelisk.
 
+**Table 7.** D5 removal runs (`results/tables/d5_object_removal.csv`); one measurement each, on 800-pixel photos.
+
 | Scene | Mask area | Direction | Seams | Removal time | With size restored |
 |---|---|---|---|---|---|
 | ahsen | 5.53 % | vertical | 95 | 1.40 s | 2.50 s |
@@ -366,31 +374,29 @@ We removed the painted object from all five `nesne` scenes, one per team member,
 | furkan | 0.63 % | horizontal | 36 | 0.87 s | 1.57 s |
 | mirza | 0.16 % | horizontal | 23 | 0.55 s | 1.01 s |
 
-Table: D5 removal runs (`results/tables/d5_object_removal.csv`); one measurement each, on 800-pixel photos.
-
 **Clean results.** The statue head on gravel (emre) and the small object on the stone sarcophagus (mirza) disappear without a visible trace: the textured background absorbs the removed seams.
 
-![Statue head removed from a gravel courtyard: input, mask, 94 vertical seams removed, size restored](../results/figures/d5_object_removal_nesne_01_emre.png)
+![Figure 13. Statue head removed from a gravel courtyard: input, mask, 94 vertical seams removed, size restored](../results/figures/d5_object_removal_nesne_01_emre.png)
 
 **Traces.** The painted mask on the earring (ahsen) misses its dark outline, which remains as a crease on the leather; growing the mask by 5 pixels removes most of it at the cost of 114 instead of 95 seams. On the obelisk (berkay), a one- to two-pixel line of its edge outside the mask also stays. When a structure crosses the path of the seams, it is bent: the horizontal seams that remove the lighter (furkan) leave a kink in the curved table edge. Restoring the size stretches low-energy regions such as lawn and bushes.
 
-![Removal mask as painted and grown by 5 pixels (ahsen)](../results/figures/d5_dilate_nesne_01_ahsen.png)
+![Figure 14. Removal mask as painted and grown by 5 pixels (ahsen)](../results/figures/d5_dilate_nesne_01_ahsen.png)
 
 **Protection.** The fountain survives with and without its mask (61 and 63 seams). The mask did matter for termination: 13 base pixels next to the pool rim cannot be reached without crossing it. Before the stopping rule of Section 2.5, the loop carved 708 seams there and finally cut 278 protected pixels.
 
-![Removal without and with the protection mask on the fountain](../results/figures/d5_protect_nesne_01_berkay.png)
+![Figure 15. Removal without and with the protection mask on the fountain](../results/figures/d5_protect_nesne_01_berkay.png)
 
 ## 7. Limitations (D7)
 
-**Question.** Where does seam carving fail, and what does a protect mask fix? Avidan and Shamir name two limits (§6): content too dense to leave low-energy paths, and a layout that does not let seams go around important parts. All ten `insan`, `mimari` and `yogun` photos were narrowed by 30% with seam carving and with scaling; the four `insan` photos were also carved with their protect mask (`apply_mask_weights`). Numbers come from `results/tables/d7_limits.csv`.
+**Question.** Where does seam carving fail, and what does a protect mask fix? Avidan and Shamir name two limits [1, §6]: content too dense to leave low-energy paths, and a layout that does not let seams go around important parts. All ten `insan`, `mimari` and `yogun` photos were narrowed by 30% with seam carving and with scaling; the four `insan` photos were also carved with their protect mask (`apply_mask_weights`). Numbers come from `results/tables/d7_limits.csv`.
 
 ### 7.1 Layout: people and straight lines
 
-![Original, seam carving, scaling and seam carving with protect mask, -30%](../results/figures/d7_limits_insan_01_emre.png)
+![Figure 16. Original, seam carving, scaling and seam carving with protect mask, −30%](../results/figures/d7_limits_insan_01_emre.png)
 
 Without a mask, the seams of every `insan` photo run through the person: they removed 30.4% (ahsen), 42.1% (berkay), 51.6% (emre) and 35.3% (mirza) of the pixels inside the protect mask, and in three of the four photos the face became visibly narrow (clearly for emre and berkay); in `insan_01_mirza` the seams went mostly through the body. In `mimari_01_furkan` many seams cross the monument, and its straight diagonal edge became stepped; in `mimari_01_ahsen` the library facade became noticeably narrower.
 
-![Removed seams without and with the protect mask](../results/figures/d7_seams_insan_01_emre.png)
+![Figure 17. Removed seams without and with the protect mask](../results/figures/d7_seams_insan_01_emre.png)
 
 ### 7.2 What the protect mask fixes, and what it does not
 
@@ -398,7 +404,7 @@ With the mask, no protected pixel was removed in any of the four photos, and peo
 
 ### 7.3 Dense content (`yogun`)
 
-![Original, seam carving -30%, scaling -30%](../results/figures/d7_limits_yogun_01_furkan.png)
+![Figure 18. Original, seam carving −30%, scaling −30%](../results/figures/d7_limits_yogun_01_furkan.png)
 
 At −30%, our two `yogun` photos did not fail as clearly as expected: seams passed through the side windows and decorated side panels, and the results look close to scaling. With only two dense photos and a single reduction, this does not show where the method starts to break on dense content.
 
