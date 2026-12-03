@@ -5,7 +5,9 @@ import pytest
 
 from seamcarving.carve import shrink_height, shrink_width
 from seamcarving.energy import compute_energy
-from seamcarving.enlarge import enlarge_width, inserted_mask
+from seamcarving.enlarge import enlarge_height, enlarge_width, inserted_mask
+from seamcarving.object_removal import remove_object
+from seamcarving.resize import resize
 from seamcarving.seam import find_vertical_seam, is_valid_seam
 
 
@@ -108,3 +110,86 @@ def test_enlarge_width_multi_step_size():
     out = enlarge_width(img, 12)  # +100 %: needs more than one step
     assert out.shape == (10, 24, 3)
     assert out.dtype == np.uint8
+
+
+def contains_block(img, block):
+    """True if ``block`` (h, w[, C]) appears unchanged somewhere in ``img``."""
+    bh, bw = block.shape[:2]
+    h, w = img.shape[:2]
+    return any(
+        np.array_equal(img[r:r + bh, c:c + bw], block)
+        for r in range(h - bh + 1)
+        for c in range(w - bw + 1)
+    )
+
+
+def is_subsequence(short, long):
+    """True if the pixels of ``short`` (n[, C]) appear in ``long`` (m[, C]) in the same order."""
+    i = 0
+    for pixel in long:
+        if i < len(short) and np.array_equal(pixel, short[i]):
+            i += 1
+    return i == len(short)
+
+
+@pytest.mark.parametrize(
+    ("d_rows", "d_cols"), [(0, -20), (-20, 0)], ids=["shrink_width", "shrink_height"]
+)
+def test_resize_shrink_keeps_square(d_rows, d_cols):
+    h, w, side = 40, 40, 10
+    img, square = square_scene(h, w, r0=15, c0=15, side=side, seed=6)
+    out = resize(img, h + d_rows, w + d_cols)
+    assert out.shape == (h + d_rows, w + d_cols, 3)
+    assert out.dtype == np.uint8
+    assert contains_block(out, img[square].reshape(side, side, 3))
+
+
+@pytest.mark.parametrize(
+    ("d_rows", "d_cols"), [(0, 7), (7, 0)], ids=["enlarge_width", "enlarge_height"]
+)
+def test_resize_enlarge_keeps_original_pixels(d_rows, d_cols):
+    h, w = 16, 18
+    img = make_image(h, w, seed=7)
+    out = resize(img, h + d_rows, w + d_cols)
+    assert out.shape == (h + d_rows, w + d_cols, 3)
+    assert out.dtype == np.uint8
+    expected = enlarge_width(img, d_cols) if d_cols else enlarge_height(img, d_rows)
+    np.testing.assert_array_equal(out, expected)
+    # Original pixels keep their values and order along the enlarged axis.
+    lines = zip(img, out) if d_cols else zip(img.transpose(1, 0, 2), out.transpose(1, 0, 2))
+    assert all(is_subsequence(src, dst) for src, dst in lines)
+
+
+GREEN = (0, 255, 0)
+
+
+def object_scene(h=30, w=40, seed=8):
+    """Noisy grey background, a pure green object and a textured block to protect.
+
+    Returns (img, object_mask, protect_mask). The object is 12 rows x 5 columns, so vertical
+    seams need fewer steps; the protected block sits next to it on the same rows.
+    """
+    rng = np.random.default_rng(seed)
+    img = rng.integers(110, 140, size=(h, w, 3), dtype=np.uint8)
+    obj = np.zeros((h, w), dtype=bool)
+    obj[8:20, 10:15] = True
+    img[obj] = GREEN
+    protect = np.zeros((h, w), dtype=bool)
+    protect[6:22, 22:28] = True
+    img[protect] = rng.integers(0, 100, size=(int(protect.sum()), 3), dtype=np.uint8)
+    return img, obj, protect
+
+
+@pytest.mark.parametrize("restore", [False, True])
+def test_remove_object_scene(restore):
+    img, obj, protect = object_scene()
+    h, w = obj.shape
+    res = remove_object(img, obj, protect, restore_size=restore)
+    assert res.direction == "vertical"
+    assert res.n_seams == 5  # one seam per object column, no extra ones
+    assert res.image.shape == ((h, w, 3) if restore else (h, w - 5, 3))
+    assert res.image.dtype == np.uint8
+    # Every green pixel is gone ...
+    assert not np.all(res.image == GREEN, axis=2).any()
+    # ... while the protected block is still there, unchanged and in one piece.
+    assert contains_block(res.image, img[6:22, 22:28])
