@@ -3,7 +3,9 @@
 > **Note.** The command line interface (`python -m seamcarving ...`) is being implemented in a
 > parallel branch (`emre/dalga-3-cli`). The commands below follow the contract syntax in
 > `gorevler/*.md` §2.5; check them once that branch is merged. Until then, steps 1–5 fail with
-> `NotImplementedError` and the fallbacks are shown instead.
+> `NotImplementedError` and the fallbacks are shown instead. `--dw` and `--dh` are signed
+> (negative shrinks, per Mirza's task file), so `resize` uses `--width` to avoid any doubt; if
+> `seams` ends up taking an unsigned seam count, write `--dw 200` in step 2.
 
 Total: about 4 minutes, of which about 25 s is computation. Times were measured with the
 library functions behind each command on a MacBook (photos 800 px wide); the D2 laptop was about
@@ -26,9 +28,9 @@ step once before the talk.
 | # | What it shows | Command | Expected output | Time |
 |---|---|---|---|---|
 | 1 | The energy map is a gradient | `python -m seamcarving energy data/images/mimari_01_ahsen.jpg demo_out/energy.png --method sobel` | Grey (H, W) image: façade bright, sky black | < 1 s |
-| 2 | Which seams are cheapest | `python -m seamcarving seams data/images/manzara_01_mirza.jpg demo_out/seams.png --dw 200` | The original with the 200 seams of −25 % in red, mostly in sky and water | ~4 s |
-| 3 | Shrinking keeps the windmills | `python -m seamcarving resize data/images/manzara_01_mirza.jpg demo_out/narrow.png --dw 200` | Width 800 → 600 px, windmills at their original proportions | ~4 s |
-| 4 | Protect mask on a person | `python -m seamcarving resize data/images/insan_01_emre.jpg demo_out/person.png --dw 240 --protect data/masks/insan_01_emre_protect.png` | Width 800 → 560 px, the person intact, the city behind her squeezed | ~5 s |
+| 2 | Which seams are cheapest | `python -m seamcarving seams data/images/manzara_01_mirza.jpg demo_out/seams.png --dw -200` | The original with the 200 seams of −25 % in red, mostly in sky and water | ~4 s |
+| 3 | Shrinking keeps the windmills | `python -m seamcarving resize data/images/manzara_01_mirza.jpg demo_out/narrow.png --width 600` | Width 800 → 600 px, windmills at their original proportions | ~4 s |
+| 4 | Protect mask on a person | `python -m seamcarving resize data/images/insan_01_emre.jpg demo_out/person.png --width 560 --protect data/masks/insan_01_emre_protect.png` | Width 800 → 560 px, the person intact, the city behind her squeezed | ~5 s |
 | 5 | Object removal | `python -m seamcarving remove data/images/nesne_01_emre.jpg data/masks/nesne_01_emre_remove.png demo_out/removed.png` | Same size as the input (800 px wide), without the statue head (94 vertical seams, then 94 inserted) | ~4 s |
 | 6 | The same, frame by frame | `python tools/make_demo_gif.py` | `wrote .../demo_shrink.gif (0.60 MB)` and `wrote .../demo_object_removal.gif (3.69 MB)` | ~25 s |
 
