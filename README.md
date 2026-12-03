@@ -7,7 +7,7 @@ A from-scratch NumPy implementation of *Seam Carving for Content-Aware Image Res
 shrinking, enlarging and mask-based object removal.
 Final project for INF605 Fundamentals of Image Processing (Turkish-German University, Fall 2026).
 
-<!-- TODO(Gate 2): optional hero image under this line, e.g. results/figures/demo_shrink.gif
+<!-- TODO(Wave 3): optional hero image under this line, e.g. results/figures/demo_shrink.gif
      (written by tools/make_demo_gif.py, Berkay). Add it only if the file is in the repository. -->
 
 ## Setup
@@ -55,10 +55,6 @@ cv2.imwrite("narrow.png", narrow)
 
 Any target size, and object removal with a mask (white = remove):
 
-<!-- TODO(Gate 2): run the remove_object lines on main once object_removal.py (Berkay) is
-     merged; remove_object was still a stub when this was written and has not been run. The
-     resize line was run with the real carve, enlarge and energy modules. -->
-
 ```python
 from seamcarving.object_removal import remove_object
 from seamcarving.resize import resize
@@ -76,7 +72,7 @@ section 2.5 (Turkish).
 
 ## Quick start: command line
 
-<!-- TODO(Gate 2): run every command below on main with a real photo and mask; fix the
+<!-- TODO(Wave 3): run every command below on main with a real photo and mask; fix the
      syntax here if the merged seamcarving/cli.py (Mirza) differs. Then add one line per
      command describing the output file. Not verified when the draft was written (cli.py was a stub). -->
 
@@ -93,22 +89,46 @@ lists all options.
 
 ## Results
 
-<!-- TODO(Gate 2): six figures from results/figures/, one per row or in a 2 x 3 table, each with
-     a one-line caption that states what the figure shows (take numbers only from
-     results/tables/). Use files that exist in the repository; do not invent names.
-     Suggested picks (name patterns from gorevler/*.md):
-       1. D2 shrinking comparison   d2_shrink_<photo>_<percent>.png   (seam carving vs scale vs crops)
-       2. D1 energy operators       d1_energy_maps_<photo>.png
-       3. D4 enlarging              d4_enlarge_<photo>.png            (naive vs k-seam vs scale)
-       4. D5 object removal         d5_object_removal_<photo>.png
-       5. D3 energy preservation    d3_energy_preservation_<photo>.png (line plot, paper Fig. 3)
-       6. D7 failure case           d7_limits_<photo>.png             (a face or straight lines)
-     Alternatives: d6_runtime.png (runtime plots), d8_noise_<type>.png, d4_amplify_<photo>.png.
-     Markdown: ![Caption](results/figures/<file>.png)
--->
+Six figures from `results/figures/`; the numbers come from `results/tables/`.
+
+**Shrinking (D2).** Width −50 %: original, seam carving, scaling, centre crop, best crop. Seam
+carving keeps every windmill and house at its original proportions and removes sky and water;
+scaling halves the windmills and both crops cut off part of the row.
+
+![Width −50 % on a landscape: original, seam carving, scaling, centre crop, best crop](results/figures/d2_shrink_manzara_01_mirza_50.png)
+
+**Energy operators (D1).** The same photo under forward difference, Roberts, Sobel, Scharr and
+Laplacian. After a −25 % width reduction, Sobel and Scharr keep the most energy (+15.8 % to
++17.7 % over the image mean on three photos) and the Laplacian the least (+5.8 % to +10.7 %);
+Sobel on the grey image is our default.
+
+![Energy maps of five derivative operators](results/figures/d1_energy_maps_manzara_01_ahsen.png)
+
+**Energy preservation (D3, paper Fig. 3).** Mean original energy of the kept pixels against the
+removed width. The order matches the paper at every step: per-row pixel removal > seam carving >
+column removal > best crop; at −50 % seam carving raises the mean by 41 % on this photo.
+
+![Mean energy of the kept pixels against the removed width, four strategies](results/figures/d3_energy_preservation_mimari_01_ahsen.png)
+
+**Enlarging (D4, paper Fig. 8).** Width +50 %: duplicating the best seam again and again puts all
+400 new columns into one smeared band; inserting the first 400 removal seams at once spreads them
+over the whole frame.
+
+![Original, naive repeated best seam, k-seam and scaling at +50 %](results/figures/d4_enlarge_manzara_01_furkan.png)
+
+**Object removal (D5).** Input, mask, 94 vertical seams removed, size restored. The textured
+gravel absorbs the removed seams and leaves no visible trace.
+
+![Statue head removed from a gravel courtyard](results/figures/d5_object_removal_nesne_01_emre.png)
+
+**Limits (D7).** Width −30 %. Without a mask the seams remove 51.6 % of the pixels inside the
+person and the face becomes narrow; with a protection mask no protected pixel is lost, but the city
+behind the person is squeezed instead.
+
+![Original, seam carving, scaling and seam carving with protection mask at −30 %](results/figures/d7_limits_insan_01_emre.png)
 
 The full discussion of every experiment (D1–D8) is in the report:
-<!-- TODO(Gate 2): link report/report.md (Ahsen) once it is merged. -->
+<!-- TODO(Wave 3): link report/report.md (Ahsen) once it is merged. -->
 
 ## Reproducing the results
 
@@ -142,21 +162,31 @@ Randomness is fixed with `np.random.default_rng(0)`.
 
 ## Dataset
 
-<!-- TODO(Gate 2): replace the planned counts below with the output of tools/check_dataset.py
-     (Furkan) and link data/README.md once it is merged. Keep the sentence about permission
-     only after the team has confirmed it for every recognisable person. -->
+<!-- TODO(Wave 3): link data/README.md (Furkan) once it is merged. -->
 
-Photos taken by the team, no images from the internet and no generated images. Planned: 20
-photos, four per person, in five categories: `manzara` (landscape with empty areas), `nesne` (a
-single object, for object removal), `insan` (people), `mimari` (straight lines), `yogun` (dense
-content, a known failure case).
+Photos taken by the team, no images from the internet and no generated images: 20 photos, four
+per person, in five categories.
+
+| Category | Photos | Why |
+|---|---|---|
+| `manzara` | 5 | landscape with empty areas, the method's best case |
+| `nesne` | 5 | a single object, for object removal (each has a removal mask) |
+| `insan` | 4 | people; faces break, shown with a protection mask (each has one) |
+| `mimari` | 4 | straight lines that break |
+| `yogun` | 2 | dense content, a known failure case |
+
+Four photos are in portrait orientation (`nesne_01_ahsen`, `mimari_01_berkay`, `insan_01_mirza`,
+`nesne_01_mirza`), and the earring in `nesne_01_ahsen` spans 30 % of the image width; the masks
+are tight and the results are not affected.
 
 - File names: `data/images/<category>_<nn>_<person>.jpg`, long side 800 px, written by
   `tools/prepare_dataset.py`. Re-encoding with OpenCV drops EXIF and location data.
 - Masks: `data/masks/<image name>_remove.png` and `_protect.png` (white = marked, same size as the
   image), painted with `tools/mask_painter.py`.
-- Raw photos (`data/raw/`) are not in the repository. People who can be recognised gave their
-  permission.
+- Raw photos (`data/raw/`) are not in the repository.
+<!-- TODO(team): add "People who can be recognised gave their permission." only after every
+     photo owner has confirmed it. -->
+
 
 ## Where OpenCV is used
 
@@ -171,25 +201,23 @@ written with NumPy only. No seam carving package or code is used. OpenCV is used
 - windows and mouse input in `tools/mask_painter.py`;
 - reference results in tests.
 
-<!-- TODO(Gate 2): regenerate this table on main with
-         git grep -n -o "cv2\.[A-Za-z_]*" -- "*.py"
-     and list every file that calls OpenCV (comments that only name a cv2 constant do not count;
-     filters.py and energy.py had only such comments). Expected new rows: baselines.py (resize),
-     object_removal.py (dilate), viz.py, tools/mask_painter.py, d6_runtime.py (resize, cvtColor),
-     d8_noise.py (medianBlur) and the other experiment scripts. Rows below were checked on
-     emre/dalga-3 (main at 25378df plus Emre's wave 2 and 3 files). Still to come:
-     object_removal.py, viz.py, tools/mask_painter.py, d8_noise.py, other experiments. -->
+Every OpenCV call in the code (`git grep -o "cv2\.[a-z][A-Za-z]*" -- "*.py"`; comments that only
+name `cv2.imread` are not counted):
 
 | File | OpenCV calls | Purpose |
 |---|---|---|
-| `seamcarving/enlarge.py` | `resize` (`INTER_CUBIC`) | scaling step of `amplify_content` |
-| `seamcarving/baselines.py` | `resize` (`INTER_AREA`, `INTER_CUBIC`) | the scaling baseline |
-| `tools/prepare_dataset.py` | `imdecode`, `imencode`, `resize` (`INTER_AREA`) | read raw photos, scale to 800 px, write JPEG |
+| `seamcarving/enlarge.py` | `resize` | scaling step of `amplify_content` |
+| `seamcarving/baselines.py` | `resize` | the scaling baseline |
+| `seamcarving/object_removal.py` | `dilate` | optional growing of the removal mask |
+| `seamcarving/viz.py` | `resize`, `cvtColor`, `putText`, `getTextSize` | figure panels and labels; BGR to RGB for GIFs |
+| `tools/prepare_dataset.py` | `imdecode`, `imencode`, `resize` | read raw photos, scale to 800 px, write JPEG |
+| `tools/mask_painter.py` | `imread`, `imwrite`, `imshow`, `namedWindow`, `setMouseCallback`, `waitKey`, `circle`, `putText`, `resize`, … | window, mouse brushes, reading and writing masks |
 | `experiments/common.py` | `imdecode`, `imencode` | read and write images (also on non-ASCII paths on Windows) |
+| `experiments/d1_energy_operators.py`, `d8_noise.py` | `cvtColor` (grey to BGR); D8 also `medianBlur` | show energy maps in colour figures; median pre-filter |
 | `experiments/d6_runtime.py` | `resize`, `cvtColor` | make the four test sizes; convert the rendered plot to BGR |
 | `tests/test_filters.py`, `tests/test_energy.py` | `filter2D`, `Sobel`, `Scharr`, `Laplacian` | reference results for the NumPy filters |
 | `tests/test_baselines.py` | `resize` | reference result for the scaling baseline |
-| `tests/test_common.py`, `tests/test_prepare_dataset.py` | `imencode`, `imwrite`, `imread`, `imdecode` | write and read small test images |
+| other tests | `imread`, `imwrite`, `imencode`, `imdecode` | write and read small test images and masks |
 
 ## Tests and code quality
 
@@ -202,21 +230,17 @@ CI runs both on every push to `main` and on every pull request (Python 3.12).
 
 ## Team
 
-<!-- TODO(Gate 2): check the rows against the merged pull requests, and fill the last column
-     with a link to each person's report/contributions/<name>.md once it is merged
-     (only emre.md existed when this was written). -->
-
 | Name | GitHub | Modules | Experiments | Report sections | Contribution |
 |---|---|---|---|---|---|
 | Emre | [@aemref](https://github.com/aemref) | `seam.py`, `resize.py`, `types.py`; `experiments/common.py`, `run_all.py`; skeleton and CI | D6 | 2.2, 4 | [emre.md](report/contributions/emre.md) |
-| Ahsen | [@ahsenayvaz](https://github.com/ahsenayvaz) | `filters.py`, `energy.py`; report assembly | D1, D8 | 1, 2.1, 3, 6.1 | <!-- ahsen.md --> |
-| Mirza | [@Marzi77](https://github.com/Marzi77) | `carve.py`, `baselines.py`, `cli.py`; integration tests | D2, D3 | 2.3, 6.2 | <!-- mirza.md --> |
-| Furkan | [@Freigeist3](https://github.com/Freigeist3) | `enlarge.py`; `tools/prepare_dataset.py`, `tools/check_dataset.py` | D4, D7 | 2.4, 5, 6.3, 7 | <!-- furkan.md --> |
-| Berkay | [@berkayaysel](https://github.com/berkayaysel) | `object_removal.py`, `viz.py`; `tools/mask_painter.py`, `tools/make_demo_gif.py` | D5 | 2.5, 6.4, 8 | <!-- berkay.md --> |
+| Ahsen | [@ahsenayvaz](https://github.com/ahsenayvaz) | `filters.py`, `energy.py`; report assembly | D1, D8 | 1, 2.1, 3, 6.1 | [ahsen.md](report/contributions/ahsen.md) |
+| Mirza | [@Marzi77](https://github.com/Marzi77) | `carve.py`, `baselines.py`, `cli.py`; integration tests | D2, D3 | 2.3, 6.2 | [mirza.md](report/contributions/mirza.md) |
+| Furkan | [@Freigeist3](https://github.com/Freigeist3) | `enlarge.py`; `tools/prepare_dataset.py`, `tools/check_dataset.py` | D4, D7 | 2.4, 5, 6.3, 7 | [furkan.md](report/contributions/furkan.md) |
+| Berkay | [@berkayaysel](https://github.com/berkayaysel) | `object_removal.py`, `viz.py`; `tools/mask_painter.py`, `tools/make_demo_gif.py` | D5 | 2.5, 6.4, 8 | [berkay.md](report/contributions/berkay.md) |
 
 Project documents (Turkish): [`PROJE_HARITASI.md`](PROJE_HARITASI.md) (project map) and
 [`gorevler/`](gorevler/) (one task file per person, with the interface contract in section 2.5).
-<!-- TODO(Gate 2): link report/report.md and slides/slides.md once merged. -->
+<!-- TODO(Wave 3): link report/report.md and slides/slides.md once merged. -->
 
 ## References
 
@@ -225,5 +249,5 @@ Project documents (Turkish): [`PROJE_HARITASI.md`](PROJE_HARITASI.md) (project m
 2. B. Hangün, INF605 Fundamentals of Image Processing, lecture slides, weeks 2 (Digital Image
    Fundamentals and Image Sensing), 3 (Image Sampling and Quantization), 5 (Spatial Filtering) and
    6 (Image Enhancement and Restoration), Turkish-German University, Fall 2026.
-3. R. C. Gonzalez and R. E. Woods, *Digital Image Processing*. <!-- TODO: edition, publisher and
-   year as given by the course; not verified when the draft was written. -->
+3. R. C. Gonzalez and R. E. Woods, *Digital Image Processing*, the course textbook.
+<!-- TODO(team): add edition, publisher and year; the lecture slides do not state them. -->
