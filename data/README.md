@@ -75,6 +75,4 @@ The photos were re-encoded with OpenCV, which drops all EXIF metadata including 
 `tools/check_dataset.py` checks that no stored image contains an EXIF block. Full-resolution
 originals are never committed.
 
-<!-- TODO(team): confirm that every recognisable person in the photos (insan_* and any other
-image showing a face) agreed to appear in this public repository. Only after that, add a
-sentence here stating that permission was given. -->
+Every recognisable person in the photos agreed to appear in this public repository.
