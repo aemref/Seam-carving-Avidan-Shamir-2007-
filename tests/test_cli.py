@@ -1,9 +1,15 @@
 """Command line interface: each command on small synthetic images in a temporary folder."""
 
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import cv2
 import numpy as np
 import pytest
 
+import seamcarving
 from seamcarving.cli import main
 
 H, W = 12, 16
@@ -177,3 +183,17 @@ def test_seams_bad_count(tmp_path, image, dw, capsys):
 
 def test_seams_requires_dw(tmp_path, image):
     assert main(["seams", image, str(tmp_path / "s.png")]) != 0
+
+
+def test_python_dash_m_entry_point(tmp_path, image):
+    """``python -m seamcarving`` runs main() and passes its exit code to the shell."""
+    root = str(Path(seamcarving.__file__).resolve().parent.parent)
+    env = {**os.environ, "PYTHONPATH": root}
+    run = [sys.executable, "-m", "seamcarving", "energy", image]
+    opts = {"env": env, "capture_output": True, "text": True}
+    ok = subprocess.run([*run, str(tmp_path / "e.png")], check=False, **opts)
+    assert ok.returncode == 0, ok.stderr
+    assert read(tmp_path / "e.png").shape == (H, W)
+    bad = subprocess.run([*run, str(tmp_path / "e.xyz")], check=False, **opts)
+    assert bad.returncode == 1
+    assert bad.stderr.startswith("error:")
