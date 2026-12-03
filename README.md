@@ -148,6 +148,8 @@ python -m experiments.d2_shrink                # one experiment directly
 `missing` (script not found), with its run time. It exits with 1 if any experiment failed.
 Experiments that need a photo or mask that is not there print what they skip and go on.
 Randomness is fixed with `np.random.default_rng(0)`.
+The full run takes about 8 minutes on an Apple M4 laptop (D4 and D1 are the slowest, about
+1.5 minutes each).
 
 | | Question | Script |
 |---|---|---|
