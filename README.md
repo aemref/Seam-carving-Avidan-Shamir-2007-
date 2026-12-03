@@ -258,5 +258,5 @@ Report: [`report/report.md`](report/report.md), as PDF [`report/report.pdf`](rep
 2. B. Hangün, INF605 Fundamentals of Image Processing, lecture slides, weeks 2 (Digital Image
    Fundamentals and Image Sensing), 3 (Image Sampling and Quantization), 5 (Spatial Filtering) and
    6 (Image Enhancement and Restoration), Turkish-German University, Fall 2026.
-3. R. C. Gonzalez and R. E. Woods, *Digital Image Processing*, the course textbook.
-<!-- TODO(team): add edition, publisher and year; the lecture slides do not state them. -->
+3. R. C. Gonzalez and R. E. Woods, *Digital Image Processing*, 4th ed. New York, NY, USA: Pearson,
+   2018 (the course textbook).
