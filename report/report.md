@@ -424,8 +424,7 @@ We implemented seam carving [1] from scratch in NumPy: an energy map built on ou
 
 [2] B. Hangün, "INF605 Fundamentals of Image Processing," lecture slides, weeks 2, 3, 5 and 6, Turkish-German University, Fall 2026.
 
-[3] R. C. Gonzalez and R. E. Woods, *Digital Image Processing* (course textbook).
-<!-- TODO(team): add edition, publisher and year of [3]; they are not stated in the lecture slides. -->
+[3] R. C. Gonzalez and R. E. Woods, *Digital Image Processing*, 4th ed. New York, NY, USA: Pearson, 2018.
 
 [4] M. Rubinstein, A. Shamir and S. Avidan, "Improved seam carving for video retargeting," *ACM Trans. Graph.*, vol. 27, no. 3, Art. no. 16, 2008, doi: 10.1145/1360612.1360615.
 
