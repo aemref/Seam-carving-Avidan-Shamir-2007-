@@ -155,6 +155,14 @@ Randomness is fixed with `np.random.default_rng(0)`.
 The full run takes about 8 minutes on an Apple M4 laptop (D4 and D1 are the slowest, about
 1.5 minutes each).
 
+Re-running the experiments on a different machine reproduces the results closely but not bit for
+bit. In a fresh clone on an Apple M4, the D5 seam counts were identical. The D7 share of protected
+pixels removed changed by at most 0.4 percentage points (51.6 % → 52.0 % on `insan_01_emre`), and the
+D8 seam overlaps by less than 0.004. The likely cause is floating-point differences between machines
+and NumPy builds, which change which of several almost equally cheap seams is chosen. The committed
+`results/` are the ones the report's numbers come from, so re-running them does not mean they should
+be replaced.
+
 | | Question | Script |
 |---|---|---|
 | D1 | Which derivative operator gives the best energy map? | `d1_energy_operators` |
