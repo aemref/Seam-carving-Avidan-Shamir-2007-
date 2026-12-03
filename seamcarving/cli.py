@@ -22,9 +22,10 @@ import cv2
 import numpy as np
 
 from seamcarving import energy
+from seamcarving.carve import shrink_width
 from seamcarving.object_removal import UnreachablePixelsWarning, remove_object
 from seamcarving.resize import resize
-from seamcarving.viz import energy_to_image
+from seamcarving.viz import draw_seams, energy_to_image
 
 MASK_THRESHOLD = 127
 EXIT_ERROR = 1
@@ -137,6 +138,18 @@ def _cmd_energy(args: argparse.Namespace) -> None:
     print(f"{args.method} energy: {args.output}")
 
 
+def _cmd_seams(args: argparse.Namespace) -> None:
+    """Draw in red, on INPUT, the |N| vertical seams that shrinking the width by |N| removes."""
+    img = read_image(args.input)
+    k = abs(args.dw)
+    w = img.shape[1]
+    if not 1 <= k < w:
+        raise CliError(f"--dw must satisfy 1 <= |N| < width ({w}), got {args.dw}")
+    out = draw_seams(img, shrink_width(img, k).removed)
+    write_image(args.output, out)
+    print(f"{k} seams drawn on {w}x{img.shape[0]}: {args.output}")
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """Return the argument parser with one sub-command per action."""
     parser = argparse.ArgumentParser(
@@ -199,6 +212,20 @@ def _build_parser() -> argparse.ArgumentParser:
         "--method", choices=energy.METHODS, default="sobel", help="energy operator (default: sobel)"
     )
     p.set_defaults(func=_cmd_energy)
+
+    p = sub.add_parser(
+        "seams",
+        help="draw the seams a width change would use",
+        description="Draw in red, on the original INPUT, the |N| vertical seams that "
+        "shrinking the width by |N| removes. The sign of N is ignored: for N > 0 these are "
+        "the same seams that enlarging duplicates when N <= width / 2.",
+    )
+    p.add_argument("input", metavar="INPUT", help="input image")
+    p.add_argument("output", metavar="OUTPUT", help="output image (format from extension)")
+    p.add_argument(
+        "--dw", type=int, required=True, metavar="N", help="number of seams, 1 <= |N| < width"
+    )
+    p.set_defaults(func=_cmd_seams)
 
     return parser
 
