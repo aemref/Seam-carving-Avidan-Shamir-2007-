@@ -140,3 +140,17 @@ def test_remove_empty_mask(tmp_path, image, capsys):
     mask = mask_file(tmp_path, "m.png", (slice(0, 0), slice(0, 0)))
     assert main(["remove", image, mask, str(tmp_path / "o.png")]) != 0
     assert "no pixel" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("method", ["sobel", "laplacian"])
+def test_energy_writes_grey_map(tmp_path, image, method):
+    out = tmp_path / "energy.png"
+    assert main(["energy", image, str(out), "--method", method]) == 0
+    energy = read(out)
+    assert energy.shape == (H, W)
+    assert energy.dtype == np.uint8
+    assert energy.max() == 255
+
+
+def test_energy_unknown_method(tmp_path, image):
+    assert main(["energy", image, str(tmp_path / "e.png"), "--method", "magic"]) != 0

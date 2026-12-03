@@ -24,6 +24,7 @@ import numpy as np
 from seamcarving import energy
 from seamcarving.object_removal import UnreachablePixelsWarning, remove_object
 from seamcarving.resize import resize
+from seamcarving.viz import energy_to_image
 
 MASK_THRESHOLD = 127
 EXIT_ERROR = 1
@@ -129,6 +130,13 @@ def _cmd_remove(args: argparse.Namespace) -> None:
     print(f"removed {res.n_seams} {res.direction} seams, {out_w}x{out_h}: {args.output}")
 
 
+def _cmd_energy(args: argparse.Namespace) -> None:
+    """Write the energy map of INPUT as a grey image, min-max stretched to 0..255."""
+    img = read_image(args.input)
+    write_image(args.output, energy_to_image(energy.compute_energy(img, method=args.method)))
+    print(f"{args.method} energy: {args.output}")
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """Return the argument parser with one sub-command per action."""
     parser = argparse.ArgumentParser(
@@ -179,6 +187,18 @@ def _build_parser() -> argparse.ArgumentParser:
         help="keep the smaller image instead of restoring the original size",
     )
     p.set_defaults(func=_cmd_remove)
+
+    p = sub.add_parser(
+        "energy",
+        help="save the energy map",
+        description="Save the energy map of INPUT as a grey image (min-max stretched).",
+    )
+    p.add_argument("input", metavar="INPUT", help="input image")
+    p.add_argument("output", metavar="OUTPUT", help="output image (format from extension)")
+    p.add_argument(
+        "--method", choices=energy.METHODS, default="sobel", help="energy operator (default: sobel)"
+    )
+    p.set_defaults(func=_cmd_energy)
 
     return parser
 
