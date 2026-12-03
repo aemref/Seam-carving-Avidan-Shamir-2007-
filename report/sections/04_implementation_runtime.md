@@ -14,7 +14,7 @@
 
 ### 4.2 Runtime (D6)
 
-We timed our implementation on one data set photo (`insan_01_emre.jpg`, $600 \times 800$), resized with `cv2.resize` to a long side of 300, 600, 800 and 1200 pixels, on an Apple M4 with Python 3.14.7 and NumPy 2.5.5. All times are medians; the energy is Sobel on the grey image.
+We timed our implementation on one data set photo (`insan_01_emre.jpg`, 600 rows by 800 columns; sizes below are height $\times$ width), resized with `cv2.resize` to a long side of 300, 600, 800 and 1200 pixels, on an Apple M4 with Python 3.14.7 and NumPy 2.5.5. All times are medians; the energy is Sobel on the grey image.
 
 One seam takes 3.1 ms at $225 \times 300$, 11.7 ms at $450 \times 600$, 20.9 ms at $600 \times 800$ and 46.6 ms at $900 \times 1200$. At the 800-pixel working size the DP takes 40 % of this, seam removal 39 % and the energy 21 %. A least-squares line through the four sizes has a slope of 43.0 ns per pixel and $R^2 = 1.000$ after rounding, in line with the paper's statement that seam carving is linear in the number of pixels (Section 5).
 
