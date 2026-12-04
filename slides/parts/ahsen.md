@@ -11,7 +11,7 @@ Notes: An image often has to fit a different aspect ratio. Scaling makes people 
 
 ## The Energy Map Is a Gradient
 
-- $e = |\partial I/\partial r| + |\partial I/\partial c|$: the paper's Eq. 1 is $M \approx |g_x| + |g_y|$ from Week 5, slide 56
+- $e = |\partial I/\partial r| + |\partial I/\partial c|$: the paper's Eq. 1 is the gradient magnitude $\approx |g_x| + |g_y|$ from Week 5, slide 56
 - Derivatives with our own `correlate2d`: sum of products, loop over the 9 kernel weights only
 - Kernels sum to 0, so flat regions get zero energy and seams pass there
 - Float64 first (uint8 wraps), reflect padding (zero padding makes a fake edge)
