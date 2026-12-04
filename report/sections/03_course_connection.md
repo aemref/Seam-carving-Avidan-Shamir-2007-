@@ -1,6 +1,6 @@
 # 3. Connection to the course
 
-The project is tied to the week 5 topic *sharpening spatial filters*, through the image gradient. The paper's energy function, e1 = |∂I/∂x| + |∂I/∂y| [1, Eq. 1], is exactly the approximation of the gradient magnitude M(x, y) ≈ |g_x| + |g_y| given in the lecture (week 5, slide 56). The rest of the pipeline also relies on material from weeks 2, 3 and 6. Table 1 lists each topic and where it is used in our code and experiments.
+The project is tied to the week 5 topic *sharpening spatial filters*, through the image gradient. The paper's energy function, e1 = |∂I/∂x| + |∂I/∂y| [1, Eq. 1], is exactly the approximation of the gradient magnitude, approximated as |g_x| + |g_y| given in the lecture (week 5, slide 56). The rest of the pipeline also relies on material from weeks 2, 3 and 6. Table 1 lists each topic and where it is used in our code and experiments.
 
 **Table 1.** Course topics and where they are used in the project (slide numbers refer to the INF605 lecture notes [2]).
 
