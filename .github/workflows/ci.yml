@@ -23,3 +23,5 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest -q
+      - name: Run the notebook from top to bottom
+        run: jupyter nbconvert --to notebook --execute seam_carving.ipynb --output-dir "$RUNNER_TEMP" --output executed.ipynb
