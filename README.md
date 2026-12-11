@@ -19,7 +19,19 @@ pip install -r requirements.txt && pip install -e .
 pytest -q
 ```
 
-Python 3.10 or newer. Dependencies: NumPy, OpenCV, Matplotlib, Pillow (pytest and ruff for development).
+Python 3.10 or newer. Dependencies: NumPy, OpenCV, Matplotlib, Pillow (Jupyter Notebook for the
+notebook; pytest and ruff for development).
+
+## Notebook
+
+[`seam_carving.ipynb`](seam_carving.ipynb) is the walkthrough for the Week 14 demo: the method
+step by step with our own code, the paper's Fig. 2, 3 and 8 reproduced on our photos, parameter
+experiments and the comparison with `cv2.resize`. It is stored with its outputs, so it can be read
+on GitHub without running it.
+
+```
+jupyter notebook seam_carving.ipynb     # then Run > Run All Cells; takes about one minute
+```
 
 ## Quick start: Python
 
