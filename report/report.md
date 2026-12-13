@@ -1,9 +1,17 @@
 # Seam Carving for Content-Aware Image Resizing: A NumPy Implementation
 
-**Course:** INF605 Fundamentals of Image Processing
-**Lecturer:** Dr. Batuhan Hangün
-**Institution:** Turkish-German University, Fall 2026
-**Team:** Emre, Ahsen, Mirza, Furkan, Berkay
+**Course:** INF605 Fundamentals of Image Processing\
+**Lecturer:** Dr. Batuhan Hangün\
+**Institution:** Turkish-German University, Fall 2026\
+**Team:**
+
+- Leman Ahsen Ayvaz, 220503080
+- Ahmet Emre Filiz, 220503022
+- Berkay Aysel, 210503021
+- Alpar Mirza Özkan, 230503069
+- Furkan Nas, 220503075
+
+**Repository:** <https://github.com/aemref/Seam-carving-Avidan-Shamir-2007->
 
 ## 1. Introduction
 
@@ -21,7 +29,7 @@ In this project we implemented the method from scratch in NumPy, for the course 
 - object removal and protection with masks;
 - comparisons with scaling (`cv2.resize`) and cropping on our own photographs.
 
-OpenCV is used only for file input and output, colour conversion, the baselines and as a reference in our tests.
+OpenCV is used only for general tools: file input and output, colour conversion, resizing (the scaling baseline, content amplification and preparing the photos), dilating masks, and as a reference in our tests. The walkthrough notebook `seam_carving.ipynb` runs every step of the method and the main experiments (Section 4.3), and Appendix B discloses our use of AI tools.
 
 ## 2. Method
 
@@ -189,7 +197,7 @@ The project is tied to the week 5 topic *sharpening spatial filters*, through th
 | Neighbourhood, adjacency, paths | W3, 38–40 | A seam is an 8-connected path: \|seam[r] − seam[r−1]\| ≤ 1 |
 | Contrast stretching, log transform | W6, 8 and 13–14 | Displaying energy and cumulative cost maps (`viz.energy_to_image`, min-max and optional log) |
 | Noise models and adding noise | W6, 33–37 | D8: Gaussian (σ = 15) and salt-and-pepper (5 %) noise on a photo |
-| Mean, median, max / min filters | W6, 41–46 | D8: Gaussian and median pre-filters before the energy; `cv2.dilate` (max filter) to widen removal masks |
+| Mean, median, max / min filters | W6, 41–46 | D8: Gaussian and median pre-filters before the energy, both our own NumPy code; `cv2.dilate` (max filter) to widen removal masks |
 | Perception is misleading, a numerical measure is needed | W2, 15 | Evaluation pairs side-by-side figures with numbers: mean energy of the kept pixels, seam overlap, run time |
 
 Three of these links are central to our part of the work.
@@ -212,7 +220,7 @@ Three of these links are central to our part of the work.
 
 **Vectorisation.** `cumulative_map` loops in Python over rows only. For row $r$, row $r-1$ of $M$ is copied into a buffer of length $W + 2$ with $+\infty$ at both ends. Three shifted views of it (left, middle and right parent) are stacked into a $3 \times W$ array, and one `argmin` along the first axis gives every column's best parent at once; since `argmin` returns the first minimum, ties go left. $M(r, \cdot)$ is the energy plus the chosen values, and the offset `best - 1` is stored as `int8` in `back`. Backtracking loops over the $H$ rows.
 
-**NumPy-only core.** Filtering, energy (including the colour-to-grey conversion), dynamic programming, seam removal and seam insertion use only NumPy. OpenCV appears around this core: image file encoding and decoding, `cv2.resize` for the scaling baseline, for the upscaling step of content amplification and for preparing the photos, and `cv2.Sobel`, `cv2.Scharr` and `cv2.Laplacian` as references in the energy tests.
+**NumPy-only core.** Filtering, energy (including the colour-to-grey conversion), dynamic programming, seam removal and seam insertion use only NumPy, and so does the 3 × 3 median pre-filter of experiment D8. OpenCV appears around this core: image file encoding and decoding, `cv2.resize` for the scaling baseline, for the upscaling step of content amplification and for preparing the photos, `cv2.dilate` to widen removal masks, and `cv2.Sobel`, `cv2.Scharr`, `cv2.Laplacian`, `cv2.filter2D` and `cv2.medianBlur` as references in the unit tests.
 
 ### 4.2 Runtime (D6)
 
@@ -227,6 +235,12 @@ The same DP written as two nested Python loops takes 23.8 ms at $225 \times 300$
 The paper reports about 2.2 s for retargeting a $400 \times 500$ image to $100 \times 100$. Our code needs 2.76 s for 400 rows by 500 columns and 2.53 s for 500 by 400; the paper does not say which side is the height. The times are not directly comparable: the implementations differ and the paper does not state its hardware.
 
 ![Figure 1. Runtime of our implementation (D6). (a) Time per seam by step against $H \times W$, with a linear fit. (b) Total time to reduce the width by 25 %, against the pixels processed, with a linear fit. (c) DP alone: nested Python loops against the vectorised cumulative map.](../results/figures/d6_runtime.png)
+
+### 4.3 Notebook and reproduction
+
+The notebook `seam_carving.ipynb` in the repository root walks through the method in the order of this report: the energy map (our correlation and its check against `cv2.Sobel`), the minimum seam with dynamic programming, shrinking, enlarging, object removal and protection, the reproduction of the paper's Figs. 2, 3 and 8, the experiments D1, D8, D6 and D7 on our own photos, and the comparison with `cv2.resize`. Each step has a short Markdown explanation, and the notebook runs from top to bottom without errors. To keep it to about two minutes it works on the photos at a width of 400 pixels, so its numbers differ slightly from the 800-pixel results in this report (for D1: Sobel and Scharr +16.5 %, Laplacian +9.9 %; for D8 with salt-and-pepper noise: overlap 0.23 without and 0.51 with the median filter); the order of the methods is the same.
+
+To reproduce everything: `pip install -r requirements.txt && pip install -e .`, then `pytest -q` for the unit tests, `jupyter notebook seam_carving.ipynb` for the walkthrough, and `python -m experiments.run_all` to regenerate every figure and table in `results/`. The 20 test photos and their masks are in `data/images/` and `data/masks/`.
 
 ## 5. Dataset
 
@@ -297,7 +311,7 @@ We keep **Sobel, grey, L1, no blur** as the default: it is tied for the best sco
 
 We added Gaussian noise (σ = 15) and salt-and-pepper noise (5 % of the pixels) to `manzara_01_ahsen`, removed 160 seams (−20 %) from the noisy image and compared the removed pixels with those of the clean image (intersection over union, `results/tables/d8_noise.csv`). The pre-filters are applied only to the energy; the carved image stays noisy.
 
-Noise changes the seams a lot: the overlap with the clean seams drops to 0.25 (Gaussian) and 0.23 (salt-and-pepper). With salt-and-pepper noise every noise pixel becomes a high-energy dot, and the seams spread evenly over the sky instead of using the smooth regions (Figure 4). A 3 × 3 median filter removes the dots almost completely and doubles the overlap to 0.50; Gaussian pre-blur does not help here (0.20). For Gaussian noise the order is reversed but the effect is small: pre-blur gives 0.29 and the median filter 0.26. This matches the lecture: the median filter suits impulse noise and averaging suits Gaussian noise. Even the best case stays far from 1, because in a flat sky many different seams are almost equally cheap and the noise decides between them.
+Noise changes the seams a lot: the overlap with the clean seams drops to 0.25 (Gaussian) and 0.23 (salt-and-pepper). With salt-and-pepper noise every noise pixel becomes a high-energy dot, and the seams spread evenly over the sky instead of using the smooth regions (Figure 4). A 3 × 3 median filter (our own NumPy code, pixel for pixel equal to `cv2.medianBlur` in our tests) removes the dots almost completely and doubles the overlap to 0.50; Gaussian pre-blur does not help here (0.20). For Gaussian noise the order is reversed but the effect is small: pre-blur gives 0.29 and the median filter 0.26. This matches the lecture: the median filter suits impulse noise and averaging suits Gaussian noise. Even the best case stays far from 1, because in a flat sky many different seams are almost equally cheap and the noise decides between them.
 
 ![Figure 4. Salt-and-pepper noise: energy maps (top) and removed seams (bottom) for clean, noisy, noisy + Gaussian pre-blur and noisy + median](../results/figures/d8_noise_saltpepper.png)
 
@@ -434,8 +448,28 @@ We implemented seam carving [1] from scratch in NumPy: an energy map built on ou
 
 | Member | Contribution |
 |---|---|
-| Emre | Emre set up the repository: the package skeleton with the agreed function signatures, the shared type aliases in `types.py`, the dependency files and the CI workflow that runs `ruff` and `pytest`. He implemented `seam.py`, the dynamic-programming search for the minimum vertical seam, together with unit tests that compare its result with an exhaustive search over all seams on small random maps. He wrote the shared experiment helpers in `experiments/common.py`, the single entry point `resize.py` with its tests, and `experiments/run_all.py`, which runs all experiments in order. He wrote the runtime experiment D6 (`experiments/d6_runtime.py`), which also draws the greedy-versus-DP example figure. He wrote report sections 2.2 (minimum seam and dynamic programming) and 4 (implementation and runtime) and the slides on dynamic programming and runtime. |
+| Emre | Emre set up the repository: the package skeleton with the agreed function signatures, the shared type aliases in `types.py`, the dependency files and the CI workflow that runs `ruff` and `pytest`. He implemented `seam.py`, the dynamic-programming search for the minimum vertical seam, together with unit tests that compare its result with an exhaustive search over all seams on small random maps. He wrote the shared experiment helpers in `experiments/common.py`, the single entry point `resize.py` with its tests, and `experiments/run_all.py`, which runs all experiments in order. He wrote the runtime experiment D6 (`experiments/d6_runtime.py`), which also draws the greedy-versus-DP example figure, and the Week 14 walkthrough notebook `seam_carving.ipynb`. He wrote report sections 2.2 (minimum seam and dynamic programming) and 4 (implementation and runtime) and the slides on dynamic programming and runtime. |
 | Ahsen | Ahsen implemented the filtering and energy modules (`seamcarving/filters.py`, `seamcarving/energy.py`): our own NumPy correlation with three border types, the Gaussian kernel, and the energy map with five derivative operators, grey or per-channel colour, optional pre-smoothing and L1 or L2 norm, all checked against OpenCV to 1e-9 in the unit tests. She ran experiment D1, which compares the energy operators and set Sobel as the default, and experiment D8, which measures how noise and pre-filtering change the seams. She contributed four photos with their masks, and wrote the introduction, the energy-map method section, the connection to the course and the energy results. |
 | Mirza | Mirza implemented seam removal in `seamcarving/carve.py`: the shrinking loop that recomputes the energy after every seam, removes it with a boolean mask, carries side arrays such as protection masks along with the image, and keeps an index map so that every removed pixel is recorded with the step that removed it; `shrink_height` reuses the same code on the transposed image. Mirza also wrote the baselines in `seamcarving/baselines.py` (scaling, centre crop, best crop with an integral image, column removal and per-row pixel removal) and the end-to-end tests in `tests/test_integration.py`, which run the real energy, seam, shrinking and enlarging code together. Mirza contributed four photos with their masks, ran experiments D2 (seam carving against scaling and cropping) and D3 (energy preservation, paper Fig. 3), and wrote report sections 2.3 (shrinking) and 6.2 (shrinking results). |
 | Furkan | Furkan implemented seam insertion and enlarging (`seamcarving/enlarge.py`): inserting a set of seams given as a boolean map, k-seam enlarging in width and height with staged steps, and content amplification, together with their unit tests. He wrote `tools/prepare_dataset.py`, which brings every photo to the 800-pixel working size, strips EXIF data, keeps the per-person metadata and draws the dataset overview, and he documented the dataset (Section 5). In experiment D4 he reproduced the paper's Fig. 8: duplicating the best seam again and again creates one smeared band, while duplicating the first k removal seams spreads the new columns over the whole frame, though it still widens objects and bends straight lines that scaling keeps straight. In D7 he showed that seams cut through people and straight lines, and that a protect mask saves the person but moves the distortion into the background. He contributed four photos (manzara, nesne, mimari, yogun) and wrote report Sections 2.4, 5, 6.3 and 7. |
-| Berkay | Berkay implemented object removal with masks in `seamcarving/object_removal.py`: removal and protection weights derived from the energy map so that they always dominate it, the choice of seam direction, and the removal loop with optional mask dilation and size restoration. Berkay also wrote the shared visualisation helpers in `seamcarving/viz.py` (energy maps, seam overlays, labelled comparison grids and GIFs) used by every experiment, and the mask painter `tools/mask_painter.py` with which the team painted its removal and protection masks. Berkay contributed four photos with their masks, wrote experiment D5 on object removal and report section 2.5. |
+| Berkay | Berkay implemented object removal with masks in `seamcarving/object_removal.py`: removal and protection weights derived from the energy map so that they always dominate it, the choice of seam direction, and the removal loop with optional mask dilation and size restoration. Berkay also wrote the shared visualisation helpers in `seamcarving/viz.py` (energy maps, seam overlays, labelled comparison grids and GIFs) used by every experiment, and the mask painter `tools/mask_painter.py` with which the team painted its removal and protection masks. Berkay contributed four photos with their masks, wrote experiment D5 on object removal and report section 2.5, replaced `cv2.medianBlur` in D8 with our own NumPy median filter and its tests, and aligned the notebook with the report. |
+
+## Appendix B. Use of AI tools
+
+The brief allows AI tools if their use is disclosed. All five members used **Claude Code** (Anthropic), an AI coding assistant, each in their own session on their own computer and GitHub account. No other AI tool is recorded in the repository.
+
+**How the work was organised.** The project plan `PROJE_HARITASI.md` and one task file per member in `gorevler/` (both in the repository, in Turkish) were written as instructions for these Claude Code sessions. They fix the function signatures, the tests each module must pass, the experiments, the report sections and a list of "done" criteria, and they split the work into waves: Wave 0 the package skeleton, Wave 1 each member's modules with unit tests, Wave 2a the photos and masks, Wave 2b the experiments, figures and report sections, and Wave 3 merging. Each member opened Claude Code in their own clone and gave it the task file as the prompt. The full task files are the detailed prompts; the start prompt was the same for everyone:
+
+> "`gorevler/<name>.md` dosyasını oku, Dalga 1'i yap" ("Read `gorevler/<name>.md` and do Wave 1"), and then the same for the next waves.
+
+**What the AI did and what we did.** Following its task file, Claude Code wrote code, unit tests, experiment and figure scripts and first drafts of report sections, and opened a pull request after each step. The members took all photos and painted all masks themselves (the task files forbid generated or downloaded images), checked the results and figures, and committed and opened every pull request from their own GitHub account; the pull requests were reviewed and merged on GitHub. Each member remains responsible for their part and must be able to explain it.
+
+**Table 9.** Use of AI tools by member.
+
+| Member | Tool | Parts of the work it helped with | Prompts |
+|------|-------|----------------------------------|--------------------------|
+| Ahsen | Claude Code | Wave 1: `filters.py` and `energy.py` with their tests; Wave 2b: experiments D1 and D8, the energy figures and report sections 1, 2.1, 3 and 6.1; Wave 3: merging the report. Week 14: explanations of `correlate2d` and `compute_energy` for the live demo, timing the notebook cells, the speaking notes, checking the report against the project brief, and these final edits of the report (title block, library statements, Section 4.3, this appendix). | The start prompt above for `gorevler/ahsen.md`; for the demo, for example "Explain why the loop in `correlate2d` runs over the nine kernel weights and not over the pixels", "Write a three-minute speaking text for my parts of the notebook" and "Which parts of the report are missing according to the brief?" (asked in Turkish). |
+| Emre | Claude Code | Wave 0: package skeleton, shared types and CI; Wave 1: `seam.py` and `experiments/common.py` with tests; Wave 2b: `resize.py`, experiment D6, report sections 2.2 and 4; Wave 3: `run_all.py`, README and release. The Week 14 notebook `seam_carving.ipynb` (its commit is co-authored by Claude). | The start prompt above for `gorevler/emre.md` ("… Dalga 0'ı yap", "do Wave 0", then the next waves). |
+| Mirza | Claude Code | Wave 1: `carve.py` and `baselines.py` with tests; Wave 2b: integration tests, experiments D2 and D3, report sections 2.3 and 6.2; Wave 3: the command-line interface and quality checks. | The start prompt above for `gorevler/mirza.md`. |
+| Furkan | Claude Code | Wave 1: `enlarge.py` and `tools/prepare_dataset.py` with tests; Wave 2b: experiments D4 and D7, report sections 2.4, 5, 6.3 and 7; Wave 3: checking and documenting the dataset. | The start prompt above for `gorevler/furkan.md`. |
+| Berkay | Claude Code | Wave 1: mask weights, `viz.py` and `tools/mask_painter.py` with tests; Wave 2b: `remove_object`, experiment D5, report section 2.5; Wave 3: slides and demo. | The start prompt above for `gorevler/berkay.md`. |
