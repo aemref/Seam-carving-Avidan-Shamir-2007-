@@ -1,7 +1,18 @@
+import cv2
 import numpy as np
+import pytest
 
-from experiments.d8_noise import add_gaussian_noise, add_salt_pepper, iou, median_energy
+from experiments.d8_noise import (
+    add_gaussian_noise,
+    add_salt_pepper,
+    iou,
+    median_energy,
+    median_filter,
+)
 from seamcarving.energy import compute_energy
+
+FLAT_GREY = 128
+IMPULSE = 255
 
 
 def _img(seed=0):
@@ -54,3 +65,35 @@ def test_median_energy_filters_only_for_the_energy():
     assert e.shape == img.shape[:2] and e.dtype == np.float64
     np.testing.assert_array_equal(img, before)
     assert not np.array_equal(e, compute_energy(img))
+
+
+@pytest.mark.parametrize("size", [3, 5])
+@pytest.mark.parametrize("shape", [(40, 50, 3), (40, 50)])
+def test_median_filter_matches_cv2_median_blur(size, shape):
+    img = np.random.default_rng(2).integers(0, 256, size=shape, dtype=np.uint8)
+    np.testing.assert_array_equal(median_filter(img, size), cv2.medianBlur(img, size))
+
+
+def test_median_filter_removes_a_single_impulse():
+    img = np.full((9, 9, 3), FLAT_GREY, dtype=np.uint8)
+    img[4, 4] = IMPULSE
+    np.testing.assert_array_equal(median_filter(img, 3), np.full_like(img, FLAT_GREY))
+
+
+def test_median_filter_keeps_shape_dtype_and_input():
+    img = _img(3)
+    before = img.copy()
+    out = median_filter(img, 3)
+    assert out.shape == img.shape and out.dtype == np.uint8
+    np.testing.assert_array_equal(img, before)
+
+
+def test_median_filter_of_size_one_is_the_identity():
+    img = _img(4)
+    np.testing.assert_array_equal(median_filter(img, 1), img)
+
+
+@pytest.mark.parametrize("size", [0, 2, -3])
+def test_median_filter_rejects_sizes_that_are_not_positive_odd(size):
+    with pytest.raises(ValueError):
+        median_filter(_img(), size)

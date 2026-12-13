@@ -4,8 +4,9 @@ Run: ``python -m experiments.d8_noise``
 
 One photo gets Gaussian noise (sigma = 15) and salt-and-pepper noise (5 % of pixels).
 Four cases are compared: clean; noisy; noisy with Gaussian pre-smoothing
-(``blur_sigma=1.5``); noisy with a 3 x 3 median filter before the energy. The noisy
-image itself is what gets carved; the pre-filter is applied only inside ``energy_fn``.
+(``blur_sigma=1.5``); noisy with a 3 x 3 median filter (our own NumPy code) before the
+energy. The noisy image itself is what gets carved; the pre-filter is applied only inside
+``energy_fn``.
 
 Outputs ``d8_noise_<type>.png`` (energy map and the seams removed at width -20 % for
 each case, drawn on that case's input) and ``results/tables/d8_noise.csv`` (overlap of
@@ -58,9 +59,21 @@ def add_salt_pepper(img: np.ndarray, fraction: float, rng: np.random.Generator) 
     return out
 
 
+def median_filter(img: np.ndarray, size: int) -> np.ndarray:
+    """Median of each ``size`` x ``size`` neighbourhood, per channel, with the edge pixels
+    repeated at the border. Same pixels as ``cv2.medianBlur(img, size)``."""
+    if size < 1 or size % 2 == 0:
+        raise ValueError(f"size must be a positive odd number, got {size}")
+    radius = size // 2
+    padding = [(radius, radius), (radius, radius)] + [(0, 0)] * (img.ndim - 2)
+    padded = np.pad(img, padding, mode="edge")
+    windows = np.lib.stride_tricks.sliding_window_view(padded, (size, size), axis=(0, 1))
+    return np.median(windows, axis=(-2, -1)).astype(img.dtype)
+
+
 def median_energy(img: np.ndarray, carry: tuple = ()) -> np.ndarray:
     """Sobel energy of the median-filtered image (the carved image stays unfiltered)."""
-    return compute_energy(cv2.medianBlur(img, MEDIAN_SIZE))
+    return compute_energy(median_filter(img, MEDIAN_SIZE))
 
 
 def iou(a: np.ndarray, b: np.ndarray) -> float:
